@@ -60,15 +60,24 @@ if (auto s = imu.nearest(camera_stamp)) {
 
 Design decisions will be recorded in `docs/design/`.
 
-## Building (planned)
+## Building
 
-```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Debug -DMETRONOME_SANITIZE=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
+Header-only: to use it, add `include/` to your include path, or with CMake:
+
+```cmake
+find_package(sensor_metronome 0.1 REQUIRED)
+target_link_libraries(my_app PRIVATE metronome::metronome)
 ```
 
-Requires a C++20 compiler: GCC ≥ 12, Clang ≥ 15, Apple Clang (Xcode ≥ 15), or `arm-none-eabi-g++`.
+To build and run the tests:
+
+```bash
+cmake --preset debug          # Debug + ASan/UBSan (also: release, arm)
+cmake --build --preset debug
+ctest --preset debug
+```
+
+Requires CMake ≥ 3.25 and a C++20 compiler: GCC ≥ 12, Clang ≥ 15, Apple Clang (Xcode ≥ 15), or `arm-none-eabi-g++`. GoogleTest is fetched automatically.
 
 ## License
 
