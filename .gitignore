@@ -1,0 +1,28 @@
+# Build trees
+/build*/
+/cmake-build-*/
+/out/
+Testing/
+CMakeUserPresets.json
+compile_commands.json
+
+# Tooling caches
+.cache/
+.clangd/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Datasets (e.g. EuRoC MAV) are downloaded, never committed
+/data/
+/examples/*/data/
+
+# Private notes and local agent config
+/notes/
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
