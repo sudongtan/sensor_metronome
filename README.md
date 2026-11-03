@@ -58,7 +58,7 @@ if (auto s = imu.nearest(camera_stamp)) {
 - [ ] EuRoC IMU + camera demo, benchmarks, `arm-none-eabi` cross-compile in CI
 - [ ] Docs and v0.1 release
 
-Design decisions will be recorded in `docs/design/`.
+Design decisions are recorded in [`docs/design/`](docs/design/).
 
 ## Building
 
