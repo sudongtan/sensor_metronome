@@ -50,12 +50,12 @@ if (auto s = imu.nearest(camera_stamp)) {
 
 ## Roadmap to v0.1
 
-- [ ] Build system, CI (GCC, Clang, Apple Clang, sanitizers)
-- [ ] `TimedBuffer` with edge-case tests
+- [x] Build system, CI (GCC, Clang, Apple Clang, sanitizers, `arm-none-eabi` compile check)
+- [ ] `TimedBuffer` with edge-case tests (in progress: first non-generic version, `double` values only)
 - [ ] Time queries, interpolation, slerp example
 - [ ] `Synchronizer` (exact + approximate time), checked against `message_filters` behaviour
 - [ ] `StreamHealth` and `RollingStats`
-- [ ] EuRoC IMU + camera demo, benchmarks, `arm-none-eabi` cross-compile in CI
+- [ ] EuRoC IMU + camera demo, benchmarks
 - [ ] Docs and v0.1 release
 
 Design decisions are recorded in [`docs/design/`](docs/design/).
