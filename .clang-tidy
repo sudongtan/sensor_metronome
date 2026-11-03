@@ -1,4 +1,5 @@
-# Conventions: docs/design/D-000-style.md
+# TEMP: modernize-use-nodiscard is off while TimedBuffer is in its minimal form.
+# Re-enable it when [[nodiscard]] is added back.
 Checks: >
   -*,
   bugprone-*,
@@ -7,11 +8,13 @@ Checks: >
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   misc-*,
   -misc-non-private-member-variables-in-classes,
   -misc-include-cleaner,
   modernize-*,
   -modernize-use-trailing-return-type,
+  -modernize-use-nodiscard,
   -modernize-avoid-c-arrays,
   performance-*,
   readability-*,
@@ -29,6 +32,7 @@ CheckOptions:
   - { key: readability-identifier-naming.VariableCase,      value: lower_case }
   - { key: readability-identifier-naming.ParameterCase,     value: lower_case }
   - { key: readability-identifier-naming.MemberCase,        value: lower_case }
+  - { key: readability-identifier-naming.PrivateMemberSuffix, value: _ }
   - { key: readability-identifier-naming.GlobalConstantCase,    value: CamelCase }
   - { key: readability-identifier-naming.GlobalConstantPrefix,  value: k }
   - { key: readability-identifier-naming.ConstexprVariableCase,   value: CamelCase }

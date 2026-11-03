@@ -28,3 +28,4 @@ function(metronome_add_test name)
 endfunction()
 
 metronome_add_test(version_test version_test.cpp)
+metronome_add_test(timed_buffer_test timed_buffer_test.cpp)
