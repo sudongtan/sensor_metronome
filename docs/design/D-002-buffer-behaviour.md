@@ -1,6 +1,6 @@
 # D-002: Buffer behaviour
 
-**Status:** partly decided. Four decisions made; one question open.
+**Status:** decided. Five decisions made; no questions open.
 
 ## Context
 
@@ -30,6 +30,13 @@ Users can't configure it; the template is `TimedBuffer<T, N, Clock>`.
 - **Rejected:** compile-time policy types, and a runtime option.
 - Policies can still be added later as template parameters with defaults, without breaking code that names `TimedBuffer<T, N, Clock>`.
 
+### D-002.4 The element type must have nothing to clean up
+
+`T` must be default-constructible, copy-constructible, copy-assignable and trivially destructible. A type that doesn't meet these is rejected at compile time.
+
+- **Why:** `clear()` forgets samples without destroying them, so it's complete and constant-time only if destroying a sample would do nothing. The other three requirements are what the buffer's storage, queries and `push` already do with `T`. Plain numeric structs, fixed-size arrays and fixed-size Eigen vectors and quaternions all qualify. Types that own resources are excluded, which also keeps copies free of hidden allocation. The rule can be relaxed later without breaking users.
+- **Rejected:** requiring trivially copyable types, which is stricter than the buffer needs and excludes types such as `std::pair` and fixed-size Eigen types that own nothing. Accepting owning types, which leaves resources held after `clear()` or makes it linear, and lets every query allocate through copies. Raw storage with manual construction and destruction, which is the most code and the easiest to get wrong.
+
 ### D-002.5 `push` reports only whether the sample was stored
 
 Overwriting the oldest sample counts as success. The only failure `push` reports is the rejection of an out-of-order sample.
@@ -41,7 +48,9 @@ Overwriting the oldest sample counts as success. The only failure `push` reports
 
 - Queries only cover the most recent N samples. Users choose N for the time span they need to look back over.
 - Late samples are lost. Callers see the rejection in `push`'s result, and must reorder upstream if their transport reorders.
+- Shared and move-only handles, such as reference-counted camera frames, can't be stored directly. Users keep such data elsewhere and store an index to it. Supporting them is left for after v0.1.
+- Every query copies the sample it returns, so large inline samples are costly to look up.
 
 ## Open
 
-- **D-002.4 What the element type may be:** whether `T` must have a trivial destructor, which keeps `clear()` constant-time and excludes types that own resources, or whether the buffer also supports owning types. Needed for templating.
+None.
