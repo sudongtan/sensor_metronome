@@ -28,8 +28,8 @@ struct IndexRange {
     std::size_t first;
     std::size_t last;
 
-    std::size_t size() const { return last - first; }
-    bool empty() const { return first == last; }
+    [[nodiscard]] std::size_t size() const { return last - first; }
+    [[nodiscard]] bool empty() const { return first == last; }
 };
 
 // Fixed-capacity ring buffer of samples kept in non-decreasing stamp order.
@@ -40,20 +40,20 @@ class TimedBuffer {
 
     // --- Capacity ----------------------------------------------------------------
 
-    std::size_t size() const { return size_; }
-    bool empty() const { return size_ == 0; }
-    static std::size_t capacity() { return kCapacity; }
+    [[nodiscard]] std::size_t size() const { return size_; }
+    [[nodiscard]] bool empty() const { return size_ == 0; }
+    [[nodiscard]] static std::size_t capacity() { return kCapacity; }
 
     // --- Element access ----------------------------------------------------------
 
     // O(1). Precondition: i < size(). Asserted in debug builds; unchecked with NDEBUG.
-    const Sample& operator[](std::size_t i) const {
+    [[nodiscard]] const Sample& operator[](std::size_t i) const {
         assert(i < size_ && "TimedBuffer index out of bounds");
         return slots_[physical(i)];
     }
 
     // O(1). Empty buffer: nullopt.
-    std::optional<Sample> oldest() const {
+    [[nodiscard]] std::optional<Sample> oldest() const {
         if (empty()) {
             return std::nullopt;
         }
@@ -61,7 +61,7 @@ class TimedBuffer {
     }
 
     // O(1). Empty buffer: nullopt.
-    std::optional<Sample> latest() const {
+    [[nodiscard]] std::optional<Sample> latest() const {
         if (empty()) {
             return std::nullopt;
         }
@@ -71,7 +71,7 @@ class TimedBuffer {
     // --- Time queries ------------------------------------------------------------
 
     // O(log N). Newest sample with stamp <= t; nullopt if t is before oldest().
-    std::optional<Sample> at_or_before(std::int64_t t) const {
+    [[nodiscard]] std::optional<Sample> at_or_before(std::int64_t t) const {
         const std::size_t i = upper_bound(t);
         if (i == 0) {
             return std::nullopt;
@@ -80,7 +80,7 @@ class TimedBuffer {
     }
 
     // O(log N). Oldest sample with stamp >= t; nullopt if t is after latest().
-    std::optional<Sample> at_or_after(std::int64_t t) const {
+    [[nodiscard]] std::optional<Sample> at_or_after(std::int64_t t) const {
         const std::size_t i = lower_bound(t);
         if (i == size_) {
             return std::nullopt;
@@ -90,7 +90,7 @@ class TimedBuffer {
 
     // O(log N). Sample whose stamp is closest to t; on a tie the earlier one.
     // Empty buffer: nullopt. Distances must fit in int64 (not checked).
-    std::optional<Sample> nearest(std::int64_t t) const {
+    [[nodiscard]] std::optional<Sample> nearest(std::int64_t t) const {
         const auto before = at_or_before(t);
         const auto after = at_or_after(t);
         if (!before) {
@@ -104,7 +104,7 @@ class TimedBuffer {
 
     // O(log N). Logical indices of samples with t0 <= stamp <= t1, for use with
     // operator[]. Empty if t1 < t0. Invalidated by the next push() or clear().
-    IndexRange between(std::int64_t t0, std::int64_t t1) const {
+    [[nodiscard]] IndexRange between(std::int64_t t0, std::int64_t t1) const {
         if (t1 < t0) {
             return {.first = 0, .last = 0};
         }
@@ -117,7 +117,7 @@ class TimedBuffer {
     // - Full buffer: the oldest sample is overwritten (kOverwroteOldest).
     // - Stamp older than latest(): sample is dropped (kRejectedOutOfOrder).
     // - Stamp equal to latest(): accepted; duplicates keep insertion order.
-    PushStatus push(Sample sample) {
+    [[nodiscard]] PushStatus push(Sample sample) {
         if (size_ > 0 && sample.stamp < newest().stamp) {
             return PushStatus::kRejectedOutOfOrder;
         }
@@ -141,13 +141,15 @@ class TimedBuffer {
     // --- Index helpers -----------------------------------------------------------
 
     // Logical index (0 = oldest) -> slot in slots_.
-    std::size_t physical(std::size_t logical) const { return (head_ + logical) % kCapacity; }
+    [[nodiscard]] std::size_t physical(std::size_t logical) const {
+        return (head_ + logical) % kCapacity;
+    }
 
     // Precondition: !empty().
-    const Sample& newest() const { return (*this)[size_ - 1]; }
+    [[nodiscard]] const Sample& newest() const { return (*this)[size_ - 1]; }
 
     // First logical index with stamp >= t (size() if none).
-    std::size_t lower_bound(std::int64_t t) const {
+    [[nodiscard]] std::size_t lower_bound(std::int64_t t) const {
         std::size_t lo = 0;
         std::size_t hi = size_;
         while (lo < hi) {
@@ -162,7 +164,7 @@ class TimedBuffer {
     }
 
     // First logical index with stamp > t (size() if none).
-    std::size_t upper_bound(std::int64_t t) const {
+    [[nodiscard]] std::size_t upper_bound(std::int64_t t) const {
         std::size_t lo = 0;
         std::size_t hi = size_;
         while (lo < hi) {
