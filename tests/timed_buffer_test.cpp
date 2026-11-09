@@ -61,7 +61,7 @@ TEST(TimedBuffer, ExactlyFullDoesNotOverwrite) {
 TEST(TimedBuffer, OverwritesOldestWhenFull) {
     TimedBuffer buf;
     fill(buf, 0, 1, kCap);
-    EXPECT_EQ(buf.push({100, 0.0}), PushStatus::kOverwroteOldest);
+    EXPECT_EQ(buf.push({100, 0.0}), PushStatus::kOk); // overwriting is success
     EXPECT_EQ(buf.size(), kCap);
     EXPECT_EQ(buf.oldest()->stamp, 1);
     EXPECT_EQ(buf.latest()->stamp, 100);
@@ -208,8 +208,8 @@ TEST(TimedBuffer, PushWorksNormallyAfterRejection) {
     }
 }
 
-// The push that takes the buffer from N-1 to N samples must still report kOk;
-// only the one after that overwrites. Guards against an off-by-one in
+// The push that takes the buffer from N-1 to N samples must not overwrite;
+// only the one after that does. Guards against an off-by-one in
 // `size_ < kCapacity` (e.g. `<=` or `size_ + 1 < kCapacity`).
 TEST(TimedBuffer, FillingFromCapacityMinusOne) {
     TimedBuffer buf;
@@ -218,7 +218,7 @@ TEST(TimedBuffer, FillingFromCapacityMinusOne) {
     EXPECT_EQ(buf.push({100, 0.0}), PushStatus::kOk); // fills the last free slot
     EXPECT_EQ(buf.size(), kCap);
     EXPECT_EQ(buf.oldest()->stamp, 0); // nothing lost yet
-    EXPECT_EQ(buf.push({200, 0.0}), PushStatus::kOverwroteOldest);
+    EXPECT_EQ(buf.push({200, 0.0}), PushStatus::kOk);
     EXPECT_EQ(buf.oldest()->stamp, 1);
 }
 

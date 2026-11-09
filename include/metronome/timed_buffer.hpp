@@ -19,7 +19,6 @@ struct Sample {
 
 enum class PushStatus : std::uint8_t {
     kOk,
-    kOverwroteOldest,
     kRejectedOutOfOrder,
 };
 
@@ -114,7 +113,7 @@ class TimedBuffer {
     // --- Modifiers ---------------------------------------------------------------
 
     // O(1). Never fails for in-order input.
-    // - Full buffer: the oldest sample is overwritten (kOverwroteOldest).
+    // - Full buffer: the oldest sample is overwritten (still kOk).
     // - Stamp older than latest(): sample is dropped (kRejectedOutOfOrder).
     // - Stamp equal to latest(): accepted; duplicates keep insertion order.
     [[nodiscard]] PushStatus push(Sample sample) {
@@ -128,7 +127,7 @@ class TimedBuffer {
         }
         slots_[head_] = sample;
         head_ = (head_ + 1) % kCapacity;
-        return PushStatus::kOverwroteOldest;
+        return PushStatus::kOk;
     }
 
     // O(1).
