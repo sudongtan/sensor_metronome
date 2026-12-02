@@ -112,7 +112,8 @@ class TimedBuffer {
     }
 
     // O(log N). Sample whose stamp is closest to t; on a tie the earlier one.
-    // Empty buffer: nullopt. Distances must fit in Clock::rep (not checked).
+    // Empty buffer: nullopt. Correct for any stamps, including the extremes of
+    // Clock::rep: distances are computed without overflow.
     [[nodiscard]] std::optional<SampleType> nearest(TimePoint t) const {
         const auto before = at_or_before(t);
         const auto after = at_or_after(t);
@@ -122,7 +123,15 @@ class TimedBuffer {
         if (!after) {
             return before;
         }
-        return (t - before->stamp <= after->stamp - t) ? before : after;
+        // before <= t <= after, so both distances are non-negative and fit in
+        // uint64 (at most 2^64 - 1). Unsigned subtraction wraps modulo 2^64, so it
+        // is defined and gives the true distance; signed subtraction could overflow.
+        const auto count = [](TimePoint p) {
+            return static_cast<std::uint64_t>(p.time_since_epoch().count());
+        };
+        const std::uint64_t d_before = count(t) - count(before->stamp);
+        const std::uint64_t d_after = count(after->stamp) - count(t);
+        return (d_before <= d_after) ? before : after;
     }
 
     // O(log N). Logical indices of samples with t0 <= stamp <= t1, for use with

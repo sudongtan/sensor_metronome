@@ -301,10 +301,9 @@ TEST(TimedBuffer, PartialBetweenAcrossWrap) {
 
 // --- value limits ------------------------------------------------------------
 //
-// FakeClock's rep is int64_t, so the extreme values are legal input. These cases
-// are the ones that are safe today: no query below subtracts two stamps that are
-// far apart. (nearest() with a sample at one extreme and t near the other
-// overflows and is not covered here.)
+// FakeClock's rep is int64_t, so the extreme values are legal input. The first two
+// tests never subtract stamps that are far apart; the last one does, through
+// nearest()'s distance comparison.
 
 constexpr std::int64_t kMinStamp = std::numeric_limits<std::int64_t>::min();
 constexpr std::int64_t kMaxStamp = std::numeric_limits<std::int64_t>::max();
@@ -343,6 +342,19 @@ TEST(TimedBuffer, ExtremeStampsArePushedAndFound) {
     EXPECT_EQ(buf.nearest(at(kMaxStamp))->stamp, at(kMaxStamp));
     EXPECT_EQ(buf.between(at(kMinStamp), at(kMaxStamp)).size(), 3U);
     EXPECT_EQ(buf.between(at(kMaxStamp), at(kMaxStamp)).size(), 1U);
+}
+
+// Regression: nearest() compared distances with signed subtraction, and a
+// distance between stamps at opposite extremes (up to 2^64 - 1) overflows int64:
+// undefined behaviour. UBSan stopped the debug run; release usually wrapped and
+// returned the farther sample. t sits one tick from one end, so the right answer
+// is never in doubt.
+TEST(TimedBuffer, NearestDoesNotOverflowWithExtremeStamps) {
+    Buffer buf;
+    (void)buf.push({at(kMinStamp), 1.0});
+    (void)buf.push({at(kMaxStamp), 2.0});
+    EXPECT_EQ(buf.nearest(at(kMaxStamp - 1))->stamp, at(kMaxStamp));
+    EXPECT_EQ(buf.nearest(at(kMinStamp + 1))->stamp, at(kMinStamp));
 }
 
 // --- template constraints (compile time) -------------------------------------
