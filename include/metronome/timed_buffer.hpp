@@ -34,17 +34,21 @@ struct Sample {
     T value;
 };
 
+// Result of TimedBuffer::push().
 enum class PushStatus : std::uint8_t {
-    kOk,
-    kRejectedOutOfOrder,
+    kOk,                 // stored (on a full buffer, the oldest sample was overwritten)
+    kRejectedOutOfOrder, // not stored: stamp older than the newest sample; buffer unchanged
 };
 
-// Half-open range [first, last) of logical indices, oldest = 0.
+// Half-open range [first, last) of logical indices, oldest = 0. Ranges from
+// TimedBuffer::between() always have first <= last.
 struct IndexRange {
     std::size_t first;
     std::size_t last;
 
+    // O(1). Never fails for a range with first <= last.
     [[nodiscard]] std::size_t size() const { return last - first; }
+    // O(1). Never fails.
     [[nodiscard]] bool empty() const { return first == last; }
 };
 
@@ -54,15 +58,19 @@ struct IndexRange {
 // - N: capacity, fixed at compile time; N == 0 is refused. All N samples are
 //   stored inside the object, so sizeof grows with N and nothing is allocated.
 // - Clock: where stamps come from (see IntegerClock).
+// Cost: push() copies the sample in; oldest(), latest() and the time queries
+// return a copy (std::optional<SampleType>), so for a large T prefer
+// between() + operator[], which returns a reference. Never allocates.
 template <BufferValue T, std::size_t N, IntegerClock Clock>
     requires(N > 0)
 class TimedBuffer {
   public:
-    using TimePoint = typename Clock::time_point;
-    using SampleType = Sample<T, Clock>;
+    using TimePoint = typename Clock::time_point; // type of every stamp and query time
+    using SampleType = Sample<T, Clock>;          // what push() takes and queries return
 
     // --- Capacity ----------------------------------------------------------------
 
+    // All O(1); none can fail. capacity() is N and usable at compile time.
     [[nodiscard]] std::size_t size() const { return size_; }
     [[nodiscard]] bool empty() const { return size_ == 0; }
     [[nodiscard]] static constexpr std::size_t capacity() { return N; }
@@ -92,6 +100,9 @@ class TimedBuffer {
     }
 
     // --- Time queries ------------------------------------------------------------
+    //
+    // None can fail; a query with no matching sample returns nullopt (or an empty
+    // range). Any query time is valid, including the extremes of Clock::rep.
 
     // O(log N). Newest sample with stamp <= t; nullopt if t is before oldest().
     [[nodiscard]] std::optional<SampleType> at_or_before(TimePoint t) const {
@@ -145,7 +156,8 @@ class TimedBuffer {
 
     // --- Modifiers ---------------------------------------------------------------
 
-    // O(1). Never fails for in-order input.
+    // O(1). Never fails for in-order input. Only compares stamps, so any stamp
+    // value is valid, including the extremes of Clock::rep.
     // - Full buffer: the oldest sample is overwritten (still kOk).
     // - Stamp older than latest(): sample is dropped (kRejectedOutOfOrder).
     // - Stamp equal to latest(): accepted; duplicates keep insertion order.
