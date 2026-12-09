@@ -15,8 +15,17 @@ namespace metronome {
 // reps are refused because equal stamps must compare equal exactly.
 // std::chrono::steady_clock and system_clock satisfy it; so does a user clock
 // over a hardware tick counter.
+// Checks the members itself: std::chrono::is_clock_v is missing from some
+// supported standard libraries (older versions of Apple's libc++).
 template <typename Clock>
-concept IntegerClock = std::chrono::is_clock_v<Clock> && std::is_integral_v<typename Clock::rep>;
+concept IntegerClock = requires {
+    typename Clock::rep;
+    typename Clock::period;
+    typename Clock::duration;
+    typename Clock::time_point;
+    Clock::is_steady;
+    Clock::now();
+} && std::is_integral_v<typename Clock::rep>;
 
 // A value type a TimedBuffer can hold: default-constructible,
 // copy-constructible, copy-assignable and trivially destructible. In practice:
