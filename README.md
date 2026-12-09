@@ -4,7 +4,7 @@
 
 A small, header-only C++20 library for buffering, aligning and monitoring timestamped sensor data (IMUs, wheel encoders, range sensors, cameras) in robotics and embedded systems.
 
-> **Status: pre-alpha, in early development.** Nothing is usable yet. The API below is a design sketch and will change.
+> **Status: pre-alpha, in early development.** `TimedBuffer` works and is tested; the other components are planned. The API may still change.
 
 ## Why
 
@@ -35,23 +35,25 @@ The library doesn't talk to hardware. You bring the samples; it stores, queries,
 | `StreamHealth` | Staleness, gap/dropout detection, measured rate and jitter |
 | `RollingStats` | Mean/variance (Welford) and min/max over a time window |
 
-Tentative usage sketch:
+Usage:
 
 ```cpp
 #include <metronome/timed_buffer.hpp>
 
-metronome::TimedBuffer<ImuReading, 256, MyClock> imu;
+metronome::TimedBuffer<ImuReading, 256, std::chrono::steady_clock> imu;
 
-auto status = imu.push({reading, stamp});   // fixed capacity, no allocation
+auto status = imu.push({.stamp = stamp, .value = reading});   // fixed capacity, no allocation
 if (auto s = imu.nearest(camera_stamp)) {
     use(s->value);
 }
 ```
 
+Full reference: [`docs/timed_buffer.md`](docs/timed_buffer.md).
+
 ## Roadmap to v0.1
 
 - [x] Build system, CI (GCC, Clang, Apple Clang, sanitizers, `arm-none-eabi` compile check)
-- [ ] `TimedBuffer` with edge-case tests (in progress: first non-generic version, `double` values only)
+- [x] `TimedBuffer` with edge-case, differential and zero-allocation tests
 - [ ] Time queries, interpolation, slerp example
 - [ ] `Synchronizer` (exact + approximate time), checked against `message_filters` behaviour
 - [ ] `StreamHealth` and `RollingStats`
